@@ -14,7 +14,7 @@ object IPhoneTone {
     private const val SHOULDER_START = 0.90f
     private const val SHOULDER_SLOPE = 0.85f
     private const val SATURATION = 100
-    private const val SHARPEN = 12
+    private const val SHARPEN = 10
 
     private fun curve(x: Float): Float {
         var s = x + CONTRAST * x * (1f - x) * (2f * x - 1f)
