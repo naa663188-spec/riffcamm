@@ -22,6 +22,8 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -53,14 +55,17 @@ class MainActivity : ComponentActivity() {
 
     private fun buildUi() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        previewView = PreviewView(this)
+        previewView = PreviewView(this).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+        val screenW = resources.displayMetrics.widthPixels
         root.addView(
             previewView,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
+            FrameLayout.LayoutParams(screenW, screenW * 4 / 3).apply {
+                gravity = Gravity.TOP
+                topMargin = dp(40)
+            }
+        )   
 
         val shutter = View(this).apply {
             background = GradientDrawable().apply {
@@ -108,14 +113,20 @@ class MainActivity : ComponentActivity() {
         setContentView(root)
     }
 
-    private fun startCamera() {
+        private fun startCamera() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             val provider = future.get()
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(previewView.surfaceProvider)
-            }
+            val ratio43 = ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                .build()
+            val preview = Preview.Builder()
+                .setResolutionSelector(ratio43)
+                .build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
+                }
             imageCapture = ImageCapture.Builder()
+                .setResolutionSelector(ratio43)
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                 .build()
             val selector = CameraSelector.Builder().requireLensFacing(lensFacing).build()
@@ -126,7 +137,7 @@ class MainActivity : ComponentActivity() {
                 toast("Gagal membuka kamera: ${e.message}")
             }
         }, ContextCompat.getMainExecutor(this))
-    }
+        }
 
     private fun takePhoto() {
         val capture = imageCapture ?: return
